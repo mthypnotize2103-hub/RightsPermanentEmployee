@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบคิดสิทธิลูกจ้างประจำ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        body { font-family: 'Sarabun', sans-serif; background-color: #f3f4f6; }
+        .glass-panel { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="text-gray-800 antialiased p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto space-y-6">
+        <!-- Header -->
+        <div class="bg-blue-700 text-white p-6 rounded-2xl shadow-lg flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <i class="fa-solid fa-calculator text-4xl"></i>
+                <div>
+                    <h1 class="text-2xl font-bold">ระบบคิดสิทธิลูกจ้างประจำ</h1>
+                    <p class="text-blue-100 text-sm">บำเหน็จปกติ / บำเหน็จรายเดือน</p>
+                </div>
+            </div>
+            <button onclick="openModal('guideModal')" class="bg-blue-600 hover:bg-blue-500 border border-blue-400 text-white px-4 py-2 rounded-xl text-sm font-medium shadow-sm transition flex items-center gap-2">
+                <i class="fa-solid fa-book-open"></i> คู่มือการใช้งาน
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- ส่วนที่ 1: ข้อมูลบุคคลและเวลาทำงาน -->
+            <div class="glass-panel p-6 rounded-2xl shadow-sm border border-gray-100 space-y-5">
+                <h2 class="text-xl font-semibold text-blue-800 border-b pb-2"><i class="fa-solid fa-user-clock mr-2"></i>ข้อมูลเวลาทำงาน</h2>
+                <p class="text-sm text-blue-700 bg-blue-50 p-3 rounded-lg border border-blue-100"><i class="fa-solid fa-info-circle mr-1"></i> <b>คำแนะนำ:</b> กรอกตัวเลข 8 หลัก เช่น 21072529 แล้วระบบจะแปลงเป็น 21 ก.ค. 29 ให้โดยอัตโนมัติ</p>
+                
+                <!-- วันเกิด -->
+                <div>
+                    <label class="block text-sm font-medium mb-1">วันเดือนปีเกิด</label>
+                    <input type="text" id="dob" maxlength="8" placeholder="เช่น 21072529" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-400 outline-none transition date-input">
+                    <p id="retirement_msg" class="text-sm font-semibold text-blue-600 mt-1 hidden"></p>
+                </div>
+
+                <!-- วันบรรจุ -->
+                <div>
+                    <label class="block text-sm font-medium mb-1">วันบรรจุเข้าทำงาน</label>
+                    <input type="text" id="hire_date" maxlength="8" placeholder="เช่น 17092557" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-400 outline-none transition date-input">
+                </div>
+
+                <!-- วันออกจากงาน -->
+                <div>
+                    <label class="block text-sm font-medium mb-1">วันออกจากงาน</label>
+                    <input type="text" id="resign_date" maxlength="8" placeholder="เช่น 01102599" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-blue-400 outline-none transition date-input">
+                </div>
+
+                <!-- ปุ่มจัดการเวลาทำงาน -->
+                <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 flex justify-between items-center">
+                    <div>
+                        <div class="text-sm font-semibold text-blue-800">เวลาทำงาน</div>
+                        <div id="work_summary" class="text-lg font-bold text-gray-700">0 ปี 0 เดือน 0 วัน</div>
+                    </div>
+                    <button onclick="openModal('workModal')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm shadow transition">
+                        <i class="fa-solid fa-edit mr-1"></i> จัดการห้วงเวลา
+                    </button>
+                </div>
+
+                <!-- ปุ่มจัดการวันทวีคูณ -->
+                <div class="bg-purple-50 p-4 rounded-xl border border-purple-100 flex justify-between items-center">
+                    <div>
+                        <div class="text-sm font-semibold text-purple-800">เวลาวันทวีคูณ</div>
+                        <div id="multiplier_summary" class="text-lg font-bold text-gray-700">0 ปี 0 เดือน 0 วัน</div>
+                    </div>
+                    <button onclick="openModal('multiplierModal')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm shadow transition">
+                        <i class="fa-solid fa-plus-circle mr-1"></i> เพิ่มวันทวีคูณ
+                    </button>
+                </div>
+
+                <!-- ปุ่มล้างข้อมูลทั้งหมด -->
+                <div class="pt-2 flex justify-end">
+                    <button onclick="confirmClearData()" class="text-red-500 hover:text-red-700 hover:bg-red-50 px-4 py-2 border border-red-200 rounded-lg text-sm font-medium transition duration-200">
+                        <i class="fa-solid fa-trash-can mr-1"></i> ล้างข้อมูลทั้งหมด
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- ส่วนที่ 2: ข้อมูลเงินเดือนและการคำนวณ -->
+            <div class="space-y-6">
+                <div class="glass-panel p-6 rounded-2xl shadow-sm border border-gray-100 space-y-5">
+                    <h2 class="text-xl font-semibold text-green-700 border-b pb-2"><i class="fa-solid fa-money-bill-wave mr-2"></i>ข้อมูลค่าจ้าง</h2>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">ค่าจ้างเดือนสุดท้าย (บาท)</label>
+                            <input type="number" id="final_salary" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-green-400 outline-none" value="0">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">เงินเพิ่มพิเศษ (บาท)</label>
+                            <input type="number" id="special_allowance" class="w-full p-2 border rounded-lg focus:ring-2 focus:ring-green-400 outline-none" value="0">
+                        </div>
+                    </div>
+
+                    <button onclick="calculateBenefits()" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-xl shadow-md transition text-lg">
+                        <i class="fa-solid fa-calculator mr-2"></i> คำนวณสิทธิรับเงิน
+                    </button>
+                </div>
+
+                <!-- ผลลัพธ์ -->
+                <div id="result_panel" class="glass-panel p-6 rounded-2xl shadow-sm border border-gray-100 hidden">
+                    <h2 class="text-xl font-semibold text-gray-800 border-b pb-2 mb-4"><i class="fa-solid fa-file-invoice-dollar mr-2"></i>ผลการคำนวณสิทธิ</h2>
+                    
+                    <div class="space-y-3 mb-6">
+                        <div id="age_row" class="flex justify-between text-sm hidden"><span class="text-gray-600">อายุเมื่อออกจากงาน:</span> <span id="res_age_at_resign" class="font-bold text-orange-600"></span></div>
+                        <div class="flex justify-between text-sm"><span class="text-gray-600">เวลารวมทั้งหมด:</span> <span id="res_total_time" class="font-bold"></span></div>
+                        <div class="flex justify-between text-sm"><span class="text-gray-600">คิดเป็นจำนวนเดือน (ปัดเศษแล้ว):</span> <span id="res_total_months" class="font-bold text-blue-700"></span></div>
+                        <div class="flex justify-between text-sm"><span class="text-gray-600">ฐานค่าจ้างคำนวณ:</span> <span id="res_base_salary" class="font-bold text-green-700"></span></div>
+                    </div>
+
+                    <!-- สิทธิที่ได้รับ (ทำตัวใหญ่เด่นชัด) -->
+                    <div id="eligibility_box" class="mb-6 p-5 rounded-2xl border-2 text-center transition-all duration-300">
+                        <div class="text-sm font-bold text-gray-500 mb-2 uppercase tracking-wide">สิทธิที่คุณจะได้รับ</div>
+                        <div id="res_eligibility" class="text-2xl md:text-3xl font-black"></div>
+                        <div id="res_eligibility_sub" class="text-sm mt-2 font-medium"></div>
+                    </div>
+
+                    <!-- กล่องแสดงเงิน -->
+                    <div class="space-y-4">
+                        <!-- บำเหน็จปกติ -->
+                        <div class="bg-gray-50 border rounded-xl p-4">
+                            <div class="text-sm font-bold text-gray-700 mb-1">บำเหน็จปกติ</div>
+                            <div class="text-2xl font-black text-blue-700 mb-2" id="res_lump_sum">฿0.00</div>
+                            <div class="text-xs text-gray-500 bg-gray-200 p-2 rounded" id="formula_lump_sum">วิธีคิด: (ค่าจ้าง x จำนวนเดือน) / 12</div>
+                        </div>
+
+                        <!-- บำเหน็จรายเดือน -->
+                        <div id="pension_box" class="bg-green-50 border border-green-200 rounded-xl p-4 hidden">
+                            <div class="text-sm font-bold text-green-800 mb-1">บำเหน็จรายเดือน (รับทุกเดือน)</div>
+                            <div class="text-2xl font-black text-green-700 mb-2" id="res_pension">฿0.00</div>
+                            <div class="text-xs text-gray-500 bg-green-100 p-2 rounded" id="formula_pension">วิธีคิด: ((ค่าจ้าง x จำนวนเดือน) / 12) / 50</div>
+                        </div>
+
+                        <!-- บำเหน็จตกทอด -->
+                        <div id="inherited_box" class="bg-purple-50 border border-purple-200 rounded-xl p-4 hidden">
+                            <div class="text-sm font-bold text-purple-800 mb-1">บำเหน็จตกทอด (กรณีเลือกรับบำเหน็จรายเดือน)</div>
+                            <div class="text-2xl font-black text-purple-700 mb-2" id="res_inherited">฿0</div>
+                            <div class="text-xs text-gray-500 bg-purple-100 p-2 rounded" id="formula_inherited">วิธีคิด: บำเหน็จรายเดือน x 15</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="mt-10 mb-8 text-center text-sm text-gray-500">
+        <p>© 2026 ระบบคิดสิทธิลูกจ้างประจำ (Rights Permanent Employee).</p>
+        <p class="mt-1">พัฒนาด้วย <i class="fa-solid fa-heart text-red-500 mx-1"></i> | แผนกประวัติบำเหน็จและบำนาญ มณฑลทหารบกที่ 43</p>
+    </footer>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- Modal คู่มือการใช้งาน / ประชาสัมพันธ์ (แสดงอัตโนมัติเมื่อเปิดหน้าเว็บ) -->
+    <div id="guideModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <!-- Header Modal -->
+            <div class="bg-gradient-to-r from-blue-700 to-blue-600 text-white p-5 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
+                        <i class="fa-solid fa-bullhorn text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-lg leading-tight">คู่มือการใช้งานระบบคิดสิทธิลูกจ้างประจำ</h3>
+                        <p class="text-blue-100 text-xs">ขั้นตอนการใช้งานเบื้องต้นก่อนเริ่มคำนวณ</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('guideModal')" class="text-white/80 hover:text-white transition p-1" aria-label="ปิดหน้าต่าง">
+                    <i class="fa-solid fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Body Modal -->
+            <div class="p-6 flex-1 overflow-y-auto space-y-4 text-sm text-gray-700">
+                <!-- ขั้นตอนที่ 1 -->
+                <div class="flex gap-3 items-start bg-blue-50/70 p-3.5 rounded-xl border border-blue-100">
+                    <span class="flex-shrink-0 w-7 h-7 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-xs">1</span>
+                    <div>
+                        <h4 class="font-bold text-blue-900 mb-1">กรอกข้อมูลวันที่ (รูปแบบตัวเลข 8 หลัก)</h4>
+                        <ul class="list-disc list-inside space-y-1 text-gray-600">
+                            <li>กรอกเป็น <b>วัน เดือน ปี พ.ศ.</b> ติดกัน 8 หลัก เช่น <span class="bg-white px-1.5 py-0.5 rounded border text-blue-700 font-semibold">21072529</span> เมื่อคลิกช่องอื่น ระบบจะแปลงเป็น <b>21 ก.ค. 29</b> ให้อัตโนมัติ (คลิกกลับเข้าไปเพื่อแก้ไขได้)</li>
+                            <li><b>วันเดือนปีเกิด:</b> ระบบจะคำนวณ <b>วันครบกำหนดเกษียณอายุ</b> แสดงใต้ช่องทันที</li>
+                            <li><b>วันบรรจุเข้าทำงาน</b> และ <b>วันออกจากงาน:</b> กรอกให้ครบถ้วน <i>(วันออกจากงานต้องไม่เกินวันเกษียณอายุ)</i></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- ขั้นตอนที่ 2 -->
+                <div class="flex gap-3 items-start bg-purple-50/70 p-3.5 rounded-xl border border-purple-100">
+                    <span class="flex-shrink-0 w-7 h-7 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center text-xs">2</span>
+                    <div>
+                        <h4 class="font-bold text-purple-900 mb-1">ตรวจสอบเวลาทำงาน และวันทวีคูณ</h4>
+                        <ul class="list-disc list-inside space-y-1 text-gray-600">
+                            <li><b>เวลาทำงาน:</b> ระบบดึงช่วงตั้งแต่วันบรรจุถึงวันสุดท้ายก่อนออกจากงานให้อัตโนมัติ หากมีห้วงเวลาอื่นเพิ่มเติม กดปุ่ม <b>จัดการห้วงเวลา</b></li>
+                            <li><b>เวลาวันทวีคูณ:</b> ระบบดึงช่วงประกาศกฎอัยการศึก (ปี 49 และ ปี 57) ที่ตรงกับช่วงทำงานให้อัตโนมัติ หากมีเพิ่มเติม กดปุ่ม <b>เพิ่มวันทวีคูณ</b> <i>(ต้องอยู่ระหว่างวันบรรจุและวันออกจากงาน)</i></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- ขั้นตอนที่ 3 -->
+                <div class="flex gap-3 items-start bg-green-50/70 p-3.5 rounded-xl border border-green-100">
+                    <span class="flex-shrink-0 w-7 h-7 rounded-full bg-green-600 text-white font-bold flex items-center justify-center text-xs">3</span>
+                    <div>
+                        <h4 class="font-bold text-green-900 mb-1">กรอกข้อมูลค่าจ้าง</h4>
+                        <p class="text-gray-600">กรอก <b>ค่าจ้างเดือนสุดท้าย (บาท)</b> และ <b>เงินเพิ่มพิเศษ (บาท)</b> <i>(หากไม่มีให้ใส่ 0)</i></p>
+                    </div>
+                </div>
+
+                <!-- ขั้นตอนที่ 4 -->
+                <div class="flex gap-3 items-start bg-amber-50/70 p-3.5 rounded-xl border border-amber-100">
+                    <span class="flex-shrink-0 w-7 h-7 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center text-xs">4</span>
+                    <div>
+                        <h4 class="font-bold text-amber-900 mb-1">คำนวณและดูผลลัพธ์</h4>
+                        <p class="text-gray-600">กดปุ่มสีเขียว <b>คำนวณสิทธิรับเงิน</b> ระบบจะแสดงอายุเมื่อออกจากงาน เวลารวม สิทธิที่ได้รับ (บำเหน็จปกติ / บำเหน็จรายเดือน) พร้อมยอดเงินและวิธีคิด <i>(กรณีมีสิทธิบำเหน็จรายเดือน จะคำนวณ <b>บำเหน็จตกทอด</b> ให้ด้วย)</i></p>
+                    </div>
+                </div>
+
+                <!-- ขั้นตอนที่ 5 -->
+                <div class="flex gap-3 items-start bg-gray-50 p-3.5 rounded-xl border border-gray-200">
+                    <span class="flex-shrink-0 w-7 h-7 rounded-full bg-gray-600 text-white font-bold flex items-center justify-center text-xs">5</span>
+                    <div>
+                        <h4 class="font-bold text-gray-800 mb-1">ล้างข้อมูลเพื่อคำนวณรายใหม่</h4>
+                        <p class="text-gray-600">กดปุ่ม <b>ล้างข้อมูลทั้งหมด</b> ด้านล่างกล่องเวลาวันทวีคูณ แล้วกดยืนยันเพื่อเริ่มต้นใหม่</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="p-4 border-t bg-gray-50 flex justify-center">
+                <button onclick="closeModal('guideModal')" class="w-full sm:w-auto px-8 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-md font-bold text-base transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-check-circle"></i> รับทราบ / เข้าสู่ระบบเพื่อใช้งาน
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- แจ้งเตือนข้อผิดพลาด (Custom Alert) -->
+    <div id="msgModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-[60] flex items-center justify-center p-4 transition-opacity">
+        <div class="bg-white rounded-2xl w-full max-w-sm overflow-hidden shadow-2xl flex flex-col transform scale-100">
+            <div class="p-6 text-center">
+                <div class="w-16 h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fa-solid fa-exclamation-triangle text-2xl"></i>
+                </div>
+                <h3 class="font-bold text-xl mb-2">แจ้งเตือน</h3>
+                <p id="msgText" class="text-gray-600 text-sm"></p>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex justify-center">
+                <button onclick="closeMsg()" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-sm font-medium w-full">ตกลง</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal เวลาทำงาน -->
+    <div id="workModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="bg-blue-600 text-white p-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg">ห้วงเวลาทำงาน</h3>
+                <button onclick="closeModal('workModal')" class="hover:text-gray-300"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-4 flex-1 overflow-y-auto">
+                <!-- ฟอร์มเพิ่ม -->
+                <div class="bg-gray-50 p-4 rounded-lg border mb-4 flex flex-wrap gap-4 items-end">
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-medium mb-1">วันเริ่มต้น (DDMMYYYY)</label>
+                        <input type="text" id="w_start" maxlength="8" class="w-full p-2 border rounded focus:ring-1 focus:ring-blue-400 outline-none text-sm date-input">
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-medium mb-1">วันสิ้นสุด (DDMMYYYY)</label>
+                        <input type="text" id="w_end" maxlength="8" class="w-full p-2 border rounded focus:ring-1 focus:ring-blue-400 outline-none text-sm date-input">
+                    </div>
+                    <button onclick="addPeriod('work')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm h-[38px]">
+                        <i class="fa-solid fa-plus"></i> เพิ่ม
+                    </button>
+                </div>
+                <!-- ตาราง -->
+                <div class="border rounded-lg overflow-hidden">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-gray-100 text-gray-700 uppercase text-xs">
+                            <tr>
+                                <th class="px-4 py-2">วันเริ่ม</th>
+                                <th class="px-4 py-2">วันสิ้นสุด</th>
+                                <th class="px-4 py-2">รวมเวลา</th>
+                                <th class="px-4 py-2 text-center">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="work_table_body" class="divide-y">
+                            <!-- Rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex justify-end gap-2">
+                <button onclick="closeModal('workModal')" class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded shadow-sm text-sm">ตกลง / ปิด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal วันทวีคูณ -->
+    <div id="multiplierModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="bg-purple-600 text-white p-4 flex justify-between items-center">
+                <h3 class="font-bold text-lg">ห้วงวันทวีคูณ</h3>
+                <button onclick="closeModal('multiplierModal')" class="hover:text-gray-300"><i class="fa-solid fa-times text-xl"></i></button>
+            </div>
+            <div class="p-4 flex-1 overflow-y-auto">
+                <div class="bg-purple-50 p-4 rounded-lg border border-purple-100 mb-4 flex flex-wrap gap-4 items-end">
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-medium mb-1">วันเริ่มต้น (DDMMYYYY)</label>
+                        <input type="text" id="m_start" maxlength="8" class="w-full p-2 border rounded focus:ring-1 focus:ring-purple-400 outline-none text-sm date-input">
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="block text-xs font-medium mb-1">วันสิ้นสุด (DDMMYYYY)</label>
+                        <input type="text" id="m_end" maxlength="8" class="w-full p-2 border rounded focus:ring-1 focus:ring-purple-400 outline-none text-sm date-input">
+                    </div>
+                    <button onclick="addPeriod('multiplier')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded text-sm h-[38px]">
+                        <i class="fa-solid fa-plus"></i> เพิ่ม
+                    </button>
+                </div>
+                <div class="border rounded-lg overflow-hidden">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-gray-100 text-gray-700 uppercase text-xs">
+                            <tr>
+                                <th class="px-4 py-2">วันเริ่ม</th>
+                                <th class="px-4 py-2">วันสิ้นสุด</th>
+                                <th class="px-4 py-2">รวมเวลา</th>
+                                <th class="px-4 py-2 text-center">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="multiplier_table_body" class="divide-y">
+                            <!-- Rows injected via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="p-4 border-t bg-gray-50 flex justify-end gap-2">
+                <button onclick="closeModal('multiplierModal')" class="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded shadow-sm text-sm">ตกลง / ปิด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Logic -->
+    <script>
+        const thaiMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        
+        let workPeriods = [];
+        let multiplierPeriods = [];
+        let autoAddedBaseWork = false;
+
+        // ฟังก์ชันคำนวณวันเกษียณอายุ
+        function calculateRetirement(str) {
+            let msgEl = document.getElementById('retirement_msg');
+            if (!str || str.length !== 8 || !parseDateString(str)) {
+                msgEl.classList.add('hidden');
+                return;
+            }
+            let d = parseInt(str.substring(0, 2));
+            let m = parseInt(str.substring(2, 4));
+            let y = parseInt(str.substring(4, 8));
+
+            let retireYear;
+            // 1 ม.ค. - 1 ต.ค. บวก 60 ปี
+            if (m < 10 || (m === 10 && d === 1)) {
+                retireYear = y + 60;
+            } else {
+            // 2 ต.ค. - 31 ธ.ค. บวก 61 ปี
+                retireYear = y + 61;
+            }
+
+            msgEl.textContent = `✅ ครบกำหนดเกษียณอายุ: วันที่ 1 ต.ค. ${retireYear}`;
+            msgEl.classList.remove('hidden');
+        }
+
+        // คืนค่า Object Date ของวันเกษียณอายุ (เพื่อใช้เปรียบเทียบ)
+        function getRetirementDateObj(str) {
+            if (!str || str.length !== 8 || !parseDateString(str)) return null;
+            let d = parseInt(str.substring(0, 2));
+            let m = parseInt(str.substring(2, 4));
+            let y = parseInt(str.substring(4, 8)) - 543; // แปลงเป็น ค.ศ. สำหรับ JS Date
+
+            let retireYearCE;
+            if (m < 10 || (m === 10 && d === 1)) {
+                retireYearCE = y + 60;
+            } else {
+                retireYearCE = y + 61;
+            }
+            // เกษียณอายุ 1 ตุลาคม ของปีนั้น (JS month เริ่มที่ 0 ดังนั้น 9 = ตุลาคม)
+            return new Date(retireYearCE, 9, 1);
+        }
+
+        // Custom Alert functions
+        function showMsg(message) {
+            document.getElementById('msgText').textContent = message;
+            document.getElementById('msgModal').classList.remove('hidden');
+        }
+        function closeMsg() {
+            document.getElementById('msgModal').classList.add('hidden');
+        }
+
+        // Utilities for Date
+        function parseDateString(str) {
+            if (!str || str.length !== 8) return null;
+            let d = parseInt(str.substring(0, 2));
+            let m = parseInt(str.substring(2, 4)) - 1; // JS months 0-11
+            let y = parseInt(str.substring(4, 8)) - 543; // BE to CE
+            let dateObj = new Date(y, m, d);
+            if (dateObj.getFullYear() === y && dateObj.getMonth() === m && dateObj.getDate() === d) {
+                return dateObj;
+            }
+            return null; // Invalid date
+        }
+
+        function formatThaiDate(str) {
+            let d = parseDateString(str);
+            if (!d) return "";
+            let yearShort = (d.getFullYear() + 543).toString().substring(2, 4);
+            return `${d.getDate()} ${thaiMonths[d.getMonth()]} ${yearShort}`;
+        }
+
+        // Helper แปลง JS Date กลับเป็น DDMMYYYY (พ.ศ.)
+        function dateToDDMMYYYY(d) {
+            let day = d.getDate().toString().padStart(2, '0');
+            let month = (d.getMonth() + 1).toString().padStart(2, '0');
+            let year = (d.getFullYear() + 543).toString();
+            return `${day}${month}${year}`;
+        }
+
+        // คำนวณอายุตามปฏิทินจริง (ปี เดือน วัน)
+        function calculateExactAge(startStr, endStr) {
+            let d1 = parseDateString(startStr);
+            let d2 = parseDateString(endStr);
+            if (!d1 || !d2 || d1 > d2) return "ไม่สามารถคำนวณได้";
+
+            let years = d2.getFullYear() - d1.getFullYear();
+            let months = d2.getMonth() - d1.getMonth();
+            let days = d2.getDate() - d1.getDate();
+
+            if (days < 0) {
+                months--;
+                let prevMonth = new Date(d2.getFullYear(), d2.getMonth(), 0).getDate();
+                days += prevMonth;
+            }
+            if (months < 0) {
+                years--;
+                months += 12;
+            }
+            return `${years} ปี ${months} เดือน ${days} วัน`;
+        }
+
+        function getDaysDiff(startStr, endStr) {
+            let d1 = parseDateString(startStr);
+            let d2 = parseDateString(endStr);
+            if (!d1 || !d2 || d1 > d2) return 0;
+
+            let isSameMonth = d1.getFullYear() === d2.getFullYear() && d1.getMonth() === d2.getMonth();
+            
+            let daysInStartMonth = new Date(d1.getFullYear(), d1.getMonth() + 1, 0).getDate();
+            let daysInEndMonth = new Date(d2.getFullYear(), d2.getMonth() + 1, 0).getDate();
+
+            let isStartFullMonth = d1.getDate() === 1;
+            let isEndFullMonth = d2.getDate() === daysInEndMonth;
+
+            // กรณีอยู่ในเดือนและปีเดียวกัน
+            if (isSameMonth) {
+                if (isStartFullMonth && isEndFullMonth) {
+                    return 30; // ทำงานเต็ม 1 เดือน ให้นับเป็น 30 วัน
+                } else {
+                    return d2.getDate() - d1.getDate() + 1; // นับเศษวันตามจริง
+                }
+            }
+
+            let totalDays = 0;
+            let fullMonths = 0;
+
+            // ห้วงเวลาเดือนแรก (เศษเดือนให้นับวันจริง ถ้าเต็มเดือนให้นับเป็น 1 เดือน)
+            if (isStartFullMonth) {
+                fullMonths += 1;
+            } else {
+                totalDays += daysInStartMonth - d1.getDate() + 1;
+            }
+
+            // ห้วงเวลาเดือนสุดท้าย (เศษเดือนให้นับวันจริง ถ้าเต็มเดือนให้นับเป็น 1 เดือน)
+            if (isEndFullMonth) {
+                fullMonths += 1;
+            } else {
+                totalDays += d2.getDate();
+            }
+
+            // จำนวนเดือนเต็มที่อยู่ระหว่างกลาง (ไม่รวมเดือนแรกและเดือนสุดท้าย)
+            fullMonths += (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth()) - 1;
+
+            // นำเดือนเต็มทั้งหมด x 30 แล้วบวกด้วยเศษวันตามจริง
+            return (fullMonths * 30) + totalDays;
+        }
+
+        function formatDaysToYMD(totalDays) {
+            // เมื่อใช้หลัก 30 วัน = 1 เดือน ดังนั้น 1 ปี = 360 วัน
+            let y = Math.floor(totalDays / 360);
+            let rem = totalDays % 360;
+            let m = Math.floor(rem / 30);
+            let d = rem % 30;
+            return `${y} ปี ${m} เดือน ${d} วัน`;
+        }
+
+        function getRawDate(id) {
+            let el = document.getElementById(id);
+            return el ? (el.dataset.raw || el.value) : '';
+        }
+
+        // Event Listeners for Live Date Formatting
+        document.querySelectorAll('.date-input').forEach(input => {
+            // เมื่อพิมพ์ ให้รับเฉพาะตัวเลข 8 หลัก และบันทึกเป็น raw data ไว้
+            input.addEventListener('input', function(e) {
+                this.value = this.value.replace(/[^0-9]/g, '');
+                if(this.value.length > 8) this.value = this.value.substring(0, 8);
+                this.dataset.raw = this.value;
+                if (this.value.length === 8) {
+                    checkAutoWorkPeriod(this.id);
+                    if (this.id === 'dob') calculateRetirement(this.dataset.raw);
+                } else {
+                    if (this.id === 'dob') document.getElementById('retirement_msg').classList.add('hidden');
+                }
+            });
+
+            // เมื่อนำเมาส์ออก (Blur) ให้เปลี่ยนรูปแบบการแสดงผลเป็น "3 ก.ค. 39"
+            input.addEventListener('blur', function(e) {
+                if (this.dataset.raw && this.dataset.raw.length === 8) {
+                    let text = formatThaiDate(this.dataset.raw);
+                    if(text) {
+                        this.value = text;
+                        this.classList.remove('text-red-500', 'border-red-400', 'bg-red-50');
+                        this.classList.add('text-blue-700', 'font-bold'); 
+                        if (this.id === 'dob') calculateRetirement(this.dataset.raw);
+
+                        // ตรวจสอบวันออกจากงาน ต้องไม่เกินวันเกษียณอายุ
+                        if (this.id === 'resign_date' || this.id === 'dob') {
+                            let dobRaw = getRawDate('dob');
+                            let resignRaw = getRawDate('resign_date');
+                            if (dobRaw.length === 8 && resignRaw.length === 8) {
+                                let retDateObj = getRetirementDateObj(dobRaw);
+                                let resDateObj = parseDateString(resignRaw);
+                                if (retDateObj && resDateObj && resDateObj > retDateObj) {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'ผิดเงื่อนไข',
+                                        text: 'วันออกจากงาน ต้องไม่หลังวันที่ครบกำหนดเกษียณอายุ',
+                                        confirmButtonText: 'ตกลง',
+                                        confirmButtonColor: '#ef4444',
+                                        fontFamily: 'Sarabun, sans-serif'
+                                    });
+                                    // เคลียร์ช่องวันออกจากงานเสมอเมื่อขัดแย้งกัน
+                                    let resignInput = document.getElementById('resign_date');
+                                    resignInput.value = '';
+                                    resignInput.dataset.raw = '';
+                                    resignInput.classList.remove('text-blue-700', 'font-bold');
+                                    
+                                    // ลบข้อมูลตารางเวลาทำงานอัตโนมัติหากถูกเพิ่มไปแล้ว
+                                    if (autoAddedBaseWork) {
+                                        workPeriods = [];
+                                        multiplierPeriods = [];
+                                        autoAddedBaseWork = false;
+                                        renderTable('work');
+                                        renderTable('multiplier');
+                                        updateSummaries();
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        this.value = "วันที่ไม่ถูกต้อง";
+                        this.classList.add('text-red-500', 'border-red-400', 'bg-red-50');
+                        this.classList.remove('text-blue-700', 'font-bold');
+                    }
+                } else if (this.value !== "") {
+                    // กรอกไม่ครบ
+                    this.classList.add('text-red-500', 'border-red-400', 'bg-red-50');
+                }
+            });
+
+            // เมื่อคลิกกลับเข้ามาเพื่อแก้ไข (Focus) ให้แสดงตัวเลข 8 หลัก
+            input.addEventListener('focus', function(e) {
+                if (this.dataset.raw) {
+                    this.value = this.dataset.raw;
+                    this.classList.remove('text-red-500', 'text-blue-700', 'font-bold', 'border-red-400', 'bg-red-50');
+                } else {
+                    this.classList.remove('text-red-500', 'text-blue-700', 'font-bold', 'border-red-400', 'bg-red-50');
+                }
+                // เลือกข้อความทั้งหมดเพื่อให้พิมพ์ทับง่าย
+                this.select(); 
+            });
+        });
+
+        // Auto Add Work Period if Hire & Resign dates are filled
+        function checkAutoWorkPeriod(triggeredId) {
+            if (triggeredId === 'hire_date' || triggeredId === 'resign_date') {
+                let hire = getRawDate('hire_date');
+                let resign = getRawDate('resign_date');
+                
+                if (hire.length === 8 && resign.length === 8 && parseDateString(hire) && parseDateString(resign)) {
+                    let hDate = parseDateString(hire);
+                    let rDate = parseDateString(resign);
+                    
+                    // ห้วงเวลาทำงาน วันสิ้นสุดต้องก่อนวันออกจากงาน 1 วัน
+                    let lastWorkDate = new Date(rDate);
+                    lastWorkDate.setDate(lastWorkDate.getDate() - 1);
+                    let actualWorkEndStr = dateToDDMMYYYY(lastWorkDate);
+
+                    if (workPeriods.length === 0 || !autoAddedBaseWork) {
+                        workPeriods = [{ start: hire, end: actualWorkEndStr }];
+                        autoAddedBaseWork = true;
+                    } else {
+                        workPeriods[0] = { start: hire, end: actualWorkEndStr };
+                    }
+                    updateSummaries();
+                    renderTable('work');
+
+                    // ================= อัตโนมัติ: วันทวีคูณ (กฎอัยการศึก) =================
+                    if (hDate && lastWorkDate && hDate <= lastWorkDate) {
+                        // ลบวันทวีคูณที่ระบบเคยเพิ่มให้อัตโนมัติออกก่อน (เพื่อคำนวณใหม่หากมีการเปลี่ยนวันบรรจุ/วันออก)
+                        multiplierPeriods = multiplierPeriods.filter(p => !p.isAuto);
+
+                        const martialLaws = [
+                            { s: '19092549', e: '26012550', name: 'กฎอัยการศึก ปี 49' },
+                            { s: '20052557', e: '01042558', name: 'กฎอัยการศึก ปี 57' }
+                        ];
+
+                        martialLaws.forEach(ml => {
+                            let mlStart = parseDateString(ml.s);
+                            let mlEnd = parseDateString(ml.e);
+
+                            // หาช่วงเวลาที่ทับซ้อนกันระหว่างอายุงาน กับ ประกาศกฎอัยการศึก
+                            let overlapStart = hDate > mlStart ? hDate : mlStart;
+                            let overlapEnd = lastWorkDate < mlEnd ? lastWorkDate : mlEnd;
+
+                            // ถ้าระยะเวลาทับซ้อนกัน ให้เพิ่มเข้าไปในวันทวีคูณ
+                            if (overlapStart <= overlapEnd) {
+                                multiplierPeriods.push({
+                                    start: dateToDDMMYYYY(overlapStart),
+                                    end: dateToDDMMYYYY(overlapEnd),
+                                    isAuto: true,
+                                    note: ml.name
+                                });
+                            }
+                        });
+                        updateSummaries();
+                        renderTable('multiplier');
+                    }
+                }
+            }
+        }
+
+        // Modals
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { 
+            document.getElementById(id).classList.add('hidden'); 
+            updateSummaries();
+        }
+
+        // Add Period (Work or Multiplier)
+        function addPeriod(type) {
+            let startInput = document.getElementById(type === 'work' ? 'w_start' : 'm_start');
+            let endInput = document.getElementById(type === 'work' ? 'w_end' : 'm_end');
+            let start = startInput.dataset.raw || startInput.value;
+            let end = endInput.dataset.raw || endInput.value;
+
+            if (start.length !== 8 || end.length !== 8 || !parseDateString(start) || !parseDateString(end)) {
+                showMsg("กรุณากรอกวันที่ให้ถูกต้องครบถ้วน (8 หลัก) เช่น 17092557");
+                return;
+            }
+
+            let startDateObj = parseDateString(start);
+            let endDateObj = parseDateString(end);
+
+            if (startDateObj > endDateObj) {
+                showMsg("วันเริ่มต้นต้องก่อนหรือเท่ากับวันสิ้นสุด");
+                return;
+            }
+
+            // ตรวจสอบเงื่อนไขเฉพาะวันทวีคูณ
+            if (type === 'multiplier') {
+                let hireRaw = getRawDate('hire_date');
+                let resignRaw = getRawDate('resign_date');
+                let hireDate = parseDateString(hireRaw);
+                let resignDate = parseDateString(resignRaw);
+
+                if (!hireDate || !resignDate) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'ข้อมูลไม่ครบถ้วน',
+                        text: 'กรุณากรอกวันบรรจุเข้าทำงาน และ วันออกจากงาน ให้เรียบร้อยก่อนเพิ่มวันทวีคูณ',
+                        confirmButtonText: 'ตกลง',
+                        confirmButtonColor: '#3b82f6',
+                        fontFamily: 'Sarabun, sans-serif'
+                    });
+                    return;
+                }
+
+                if (startDateObj < hireDate) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ผิดเงื่อนไข',
+                        text: 'วันเริ่มต้นทวีคูณ ต้องไม่ก่อน วันบรรจุเข้าทำงาน',
+                        confirmButtonText: 'ตกลง',
+                        confirmButtonColor: '#ef4444',
+                        fontFamily: 'Sarabun, sans-serif'
+                    });
+                    return;
+                }
+
+                if (endDateObj > resignDate) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ผิดเงื่อนไข',
+                        text: 'วันสิ้นสุดทวีคูณ ต้องไม่หลัง วันออกจากงาน',
+                        confirmButtonText: 'ตกลง',
+                        confirmButtonColor: '#ef4444',
+                        fontFamily: 'Sarabun, sans-serif'
+                    });
+                    return;
+                }
+            }
+
+            let arr = type === 'work' ? workPeriods : multiplierPeriods;
+            arr.push({ start: start, end: end });
+            
+            // Clear inputs
+            startInput.value = ''; endInput.value = '';
+            startInput.dataset.raw = ''; endInput.dataset.raw = '';
+            
+            // ล้างสไตล์แจ้งเตือนเมื่อเพิ่มสำเร็จ
+            startInput.classList.remove('text-red-500', 'text-blue-700', 'font-bold', 'border-red-400', 'bg-red-50');
+            endInput.classList.remove('text-red-500', 'text-blue-700', 'font-bold', 'border-red-400', 'bg-red-50');
+
+            renderTable(type);
+            updateSummaries();
+        }
+
+        // Remove Period
+        function removePeriod(type, index) {
+            let arr = type === 'work' ? workPeriods : multiplierPeriods;
+            arr.splice(index, 1);
+            if(type === 'work' && index === 0) autoAddedBaseWork = false; 
+            renderTable(type);
+            updateSummaries();
+        }
+
+        // Render Tables in Modals
+        function renderTable(type) {
+            let arr = type === 'work' ? workPeriods : multiplierPeriods;
+            let tbody = document.getElementById(type + '_table_body');
+            tbody.innerHTML = '';
+            
+            arr.forEach((period, idx) => {
+                let days = getDaysDiff(period.start, period.end);
+                let noteHtml = period.note ? `<div class="text-[11px] text-purple-600 mt-0.5 font-medium"><i class="fa-solid fa-bolt text-[10px]"></i> ${period.note} (เพิ่มอัตโนมัติ)</div>` : '';
+                let tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-4 py-2">${formatThaiDate(period.start)} ${noteHtml}</td>
+                    <td class="px-4 py-2">${formatThaiDate(period.end)}</td>
+                    <td class="px-4 py-2">${formatDaysToYMD(days)}</td>
+                    <td class="px-4 py-2 text-center">
+                        <button onclick="removePeriod('${type}', ${idx})" class="text-red-500 hover:text-red-700 bg-red-50 p-2 rounded-full"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Update Summaries on main page
+        function updateSummaries() {
+            let wDays = workPeriods.reduce((sum, p) => sum + getDaysDiff(p.start, p.end), 0);
+            let mDays = multiplierPeriods.reduce((sum, p) => sum + getDaysDiff(p.start, p.end), 0);
+            
+            document.getElementById('work_summary').textContent = formatDaysToYMD(wDays);
+            document.getElementById('multiplier_summary').textContent = formatDaysToYMD(mDays);
+            
+            return { wDays, mDays };
+        }
+
+        // ฟังก์ชันยืนยันการล้างข้อมูล
+        function confirmClearData() {
+            Swal.fire({
+                title: 'ยืนยันการล้างข้อมูล?',
+                text: "ข้อมูลทั้งหมดที่คุณกรอกจะถูกลบและกลับไปเริ่มต้นใหม่",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'ใช่, ล้างข้อมูล',
+                cancelButtonText: 'ยกเลิก',
+                fontFamily: 'Sarabun, sans-serif'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    clearAllData();
+                }
+            });
+        }
+
+        // ฟังก์ชันล้างข้อมูลจริง
+        function clearAllData() {
+            // ล้างข้อมูลช่องวันที่
+            ['dob', 'hire_date', 'resign_date'].forEach(id => {
+                let el = document.getElementById(id);
+                el.value = '';
+                el.dataset.raw = '';
+                el.classList.remove('text-blue-700', 'font-bold', 'text-red-500', 'border-red-400', 'bg-red-50');
+            });
+
+            // ล้างข้อมูลช่องตัวเลข
+            document.getElementById('final_salary').value = '0';
+            document.getElementById('special_allowance').value = '0';
+
+            // รีเซ็ตสถานะตัวแปร
+            workPeriods = [];
+            multiplierPeriods = [];
+            autoAddedBaseWork = false;
+
+            // ซ่อนข้อความและผลลัพธ์
+            document.getElementById('retirement_msg').classList.add('hidden');
+            document.getElementById('age_row').classList.add('hidden');
+            document.getElementById('result_panel').classList.add('hidden');
+
+            // อัปเดตตารางและหน้าจอ
+            updateSummaries();
+            renderTable('work');
+            renderTable('multiplier');
+        }
+
+        // Core Calculation
+        function calculateBenefits() {
+            let { wDays, mDays } = updateSummaries();
+            let totalDays = wDays + mDays;
+
+            if (totalDays === 0) {
+                showMsg("กรุณาระบุข้อมูลวันบรรจุ - วันออกจากงาน หรือ เพิ่มห้วงเวลาทำงาน");
+                return;
+            }
+
+            // เงินเดือน
+            let salary = parseFloat(document.getElementById('final_salary').value) || 0;
+            let allowance = parseFloat(document.getElementById('special_allowance').value) || 0;
+            let baseSalary = salary + allowance;
+
+            if (baseSalary <= 0) {
+                showMsg("กรุณาระบุค่าจ้างเดือนสุดท้ายให้ถูกต้อง (มากกว่า 0)");
+                return;
+            }
+
+            // คำนวณเดือนตามหลักเกณฑ์ลูกจ้างประจำ
+            // คิด 30 วันเป็น 1 เดือน เศษถึง 15 ปัดขึ้น
+            let baseMonths = Math.floor(totalDays / 30);
+            let remainderDays = totalDays % 30;
+            let calculatedMonths = remainderDays >= 15 ? baseMonths + 1 : baseMonths;
+            let calculatedYearsForCheck = Math.floor(calculatedMonths / 12); // สำหรับเช็คสิทธิ 25 ปี
+
+            // คำนวณเงิน (ตัดเศษของบาททิ้ง)
+            let lumpSum = Math.floor((baseSalary * calculatedMonths) / 12);
+            let pension = Math.floor(lumpSum / 50);
+            let inherited = pension * 15;
+
+            // แสดงผลอายุเมื่อออกจากงาน
+            let dobStr = getRawDate('dob');
+            let resignStr = getRawDate('resign_date');
+            let ageRow = document.getElementById('age_row');
+            if(dobStr && resignStr && dobStr.length === 8 && resignStr.length === 8) {
+                ageRow.classList.remove('hidden');
+                document.getElementById('res_age_at_resign').textContent = calculateExactAge(dobStr, resignStr);
+            } else {
+                ageRow.classList.add('hidden');
+            }
+
+            // แสดงผล
+            document.getElementById('result_panel').classList.remove('hidden');
+            document.getElementById('res_total_time').textContent = formatDaysToYMD(totalDays);
+            document.getElementById('res_total_months').textContent = `${calculatedMonths} เดือน (เศษ ${remainderDays} วัน ${remainderDays >= 15 ? 'ปัดขึ้น' : 'ปัดทิ้ง'})`;
+            document.getElementById('res_base_salary').textContent = `฿${baseSalary.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})} (ค่าจ้าง + เงินเพิ่ม)`;
+
+            let formatMoney = (num) => '฿' + num.toLocaleString();
+
+            document.getElementById('res_lump_sum').textContent = formatMoney(lumpSum);
+            document.getElementById('formula_lump_sum').textContent = `วิธีคิด: (${baseSalary.toLocaleString()} x ${calculatedMonths}) / 12`;
+
+            // เช็คสิทธิ 25 ปี
+            let pensionBox = document.getElementById('pension_box');
+            let inheritedBox = document.getElementById('inherited_box');
+            let eligibilityTxt = document.getElementById('res_eligibility');
+            let eligibilityBox = document.getElementById('eligibility_box');
+            let eligibilitySub = document.getElementById('res_eligibility_sub');
+
+            if (calculatedYearsForCheck >= 25) {
+                eligibilityTxt.textContent = "บำเหน็จปกติ หรือ บำเหน็จรายเดือน";
+                eligibilityTxt.className = "text-2xl md:text-3xl font-black text-green-700 drop-shadow-sm";
+                eligibilityBox.className = "mb-6 p-5 rounded-2xl border-2 border-green-300 bg-green-50 text-center shadow-inner";
+                eligibilitySub.textContent = "(เนื่องจากมีเวลาทำงานตั้งแต่ 25 ปีบริบูรณ์ขึ้นไป)";
+                eligibilitySub.className = "text-sm mt-2 font-medium text-green-600";
+
+                pensionBox.classList.remove('hidden');
+                document.getElementById('res_pension').textContent = formatMoney(pension);
+                document.getElementById('formula_pension').textContent = `วิธีคิด: ((${baseSalary.toLocaleString()} x ${calculatedMonths}) / 12) / 50`;
+                
+                inheritedBox.classList.remove('hidden');
+                document.getElementById('res_inherited').textContent = formatMoney(inherited);
+                document.getElementById('formula_inherited').textContent = `วิธีคิด: ${pension.toLocaleString()} x 15`;
+            } else {
+                eligibilityTxt.textContent = "บำเหน็จปกติ";
+                eligibilityTxt.className = "text-2xl md:text-3xl font-black text-yellow-600 drop-shadow-sm";
+                eligibilityBox.className = "mb-6 p-5 rounded-2xl border-2 border-yellow-300 bg-yellow-50 text-center shadow-inner";
+                eligibilitySub.textContent = "(เนื่องจากมีเวลาทำงานไม่ถึง 25 ปีบริบูรณ์)";
+                eligibilitySub.className = "text-sm mt-2 font-medium text-yellow-700";
+
+                pensionBox.classList.add('hidden');
+                inheritedBox.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
